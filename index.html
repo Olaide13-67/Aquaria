@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AQUARIA — A Living World Beneath the Surface</title>
+    <meta
+      name="description"
+      content="An immersive, atmospheric deep ocean digital aquarium installation rendered procedurally with HTML5 Canvas 2D."
+    />
+    <meta property="og:title" content="AQUARIA — A Living World Beneath the Surface" />
+    <meta
+      property="og:description"
+      content="An immersive, atmospheric deep ocean digital aquarium installation rendered procedurally with HTML5 Canvas 2D."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#020814" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div class="aquarium-stage" id="aquarium-stage">
+        <canvas
+          id="aquarium-canvas"
+          class="aquarium-canvas"
+          aria-label="Interactive deep ocean underwater aquarium simulation showing layered seabed, coral formations, swaying kelp, volumetric light rays, and suspended marine particles"
+          role="img"
+        ></canvas>
+      </div>
+
+      <!-- Subtle top vignette & branding overlay -->
+      <header class="hud-header" id="hud-header">
+        <div class="brand-lockup">
+          <h1 class="brand-title">AQUARIA</h1>
+          <p class="brand-subtitle">A Living World Beneath the Surface</p>
+        </div>
+
+        <div class="live-status" id="live-status" role="status" aria-live="polite">
+          <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+          <span class="live-label" id="live-label">LIVE</span>
+        </div>
+      </header>
+
+      <!-- Minimal bottom information strip and unobtrusive controls -->
+      <footer class="hud-footer" id="hud-footer">
+        <div class="info-strip" aria-label="Aquarium environment telemetry">
+          <div class="info-item">
+            <span class="info-label">Zone</span>
+            <span class="info-value" id="stat-zone">Midnight Reef</span>
+          </div>
+          <span class="info-sep" aria-hidden="true">&middot;</span>
+          <div class="info-item">
+            <span class="info-label">Depth</span>
+            <span class="info-value tabular" id="stat-depth">42 m</span>
+          </div>
+          <span class="info-sep" aria-hidden="true">&middot;</span>
+          <div class="info-item">
+            <span class="info-label">Temp</span>
+            <span class="info-value tabular" id="stat-temp">18.4&deg;C</span>
+          </div>
+          <span class="info-sep info-hide-lg" aria-hidden="true">&middot;</span>
+          <div class="info-item info-hide-lg">
+            <span class="info-label">Salinity</span>
+            <span class="info-value tabular" id="stat-salinity">35.1 PSU</span>
+          </div>
+          <span class="info-sep info-hide-md" aria-hidden="true">&middot;</span>
+          <div class="info-item info-hide-md">
+            <span class="info-label">Rate</span>
+            <span class="info-value tabular" id="stat-fps">-- fps</span>
+          </div>
+        </div>
+
+        <nav class="control-bar" aria-label="Environment controls">
+          <div class="segmented-group" role="group" aria-label="Lighting ambience">
+            <button
+              type="button"
+              class="control-btn seg-btn is-active"
+              data-lighting="deep"
+              aria-pressed="true"
+            >
+              Deep
+            </button>
+            <button
+              type="button"
+              class="control-btn seg-btn"
+              data-lighting="twilight"
+              aria-pressed="false"
+            >
+              Twilight
+            </button>
+            <button
+              type="button"
+              class="control-btn seg-btn"
+              data-lighting="biolume"
+              aria-pressed="false"
+            >
+              Biolume
+            </button>
+          </div>
+
+          <span class="control-divider" aria-hidden="true"></span>
+
+          <label class="intensity-control" for="lighting-intensity" title="Adjust lighting intensity">
+            <svg class="icon intensity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <input
+              type="range"
+              id="lighting-intensity"
+              class="intensity-slider"
+              min="0.35"
+              max="1.65"
+              step="0.05"
+              value="1"
+              aria-label="Lighting intensity"
+            />
+            <span class="intensity-value tabular" id="lighting-intensity-value">100%</span>
+          </label>
+
+          <span class="control-divider" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="control-btn"
+            id="btn-rays"
+            aria-pressed="true"
+            title="Toggle volumetric light rays"
+          >
+            Rays
+          </button>
+
+          <button
+            type="button"
+            class="control-btn"
+            id="btn-current"
+            title="Adjust water current strength"
+          >
+            Drift: <span id="current-label">Gentle</span>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn sound-quick-btn"
+            id="btn-sound"
+            aria-pressed="false"
+            aria-label="Enable ambient sound"
+            title="Ambient sound: Muted (click to play)"
+          >
+            <span class="sound-state-dot" aria-hidden="true"></span>
+            <svg class="icon" id="icon-sound-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+              <line x1="22" x2="16" y1="9" y2="15" />
+              <line x1="16" x2="22" y1="9" y2="15" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn"
+            id="btn-settings"
+            aria-expanded="false"
+            aria-controls="settings-panel"
+            aria-label="Open settings"
+            title="Aquarium settings"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn"
+            id="btn-photo"
+            aria-pressed="false"
+            aria-label="Enter Photography Mode"
+            title="Photography Mode"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn"
+            id="btn-pause"
+            aria-pressed="false"
+            aria-label="Pause simulation"
+            title="Pause simulation (Space)"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn"
+            id="btn-fullscreen"
+            aria-pressed="false"
+            aria-label="Toggle fullscreen"
+            title="Toggle fullscreen (F)"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="control-btn icon-btn"
+            id="btn-hud"
+            aria-pressed="false"
+            aria-label="Hide interface"
+            title="Hide interface (H)"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </nav>
+      </footer>
+
+      <!-- Stage 5: Compact glass settings panel -->
+      <aside
+        class="settings-panel"
+        id="settings-panel"
+        aria-label="Aquarium settings"
+        aria-hidden="true"
+      >
+        <div class="settings-header">
+          <h2 class="settings-title">Settings</h2>
+          <button
+            type="button"
+            class="profile-close"
+            id="settings-close"
+            aria-label="Close settings"
+          >
+            &times;
+          </button>
+        </div>
+
+        <section class="settings-section" aria-labelledby="settings-audio-heading">
+          <div class="settings-section-head">
+            <h3 class="settings-section-label" id="settings-audio-heading">Ambient Audio</h3>
+            <span class="settings-audio-status" id="settings-audio-status">
+              <span class="audio-status-dot" aria-hidden="true"></span>
+              <span id="settings-audio-label">Off</span>
+            </span>
+          </div>
+
+          <div class="settings-row settings-row-split">
+            <button
+              type="button"
+              class="control-btn settings-action-btn"
+              id="settings-sound-toggle"
+              aria-pressed="false"
+            >
+              Play Sound
+            </button>
+            <button
+              type="button"
+              class="control-btn settings-action-btn"
+              id="settings-sound-mute"
+              aria-pressed="true"
+            >
+              Unmute
+            </button>
+          </div>
+
+          <label class="settings-slider-row" for="settings-volume">
+            <span class="settings-row-label">Volume</span>
+            <input
+              type="range"
+              id="settings-volume"
+              class="intensity-slider settings-range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0.45"
+              aria-label="Ambient sound volume"
+            />
+            <span class="settings-value tabular" id="settings-volume-value">45%</span>
+          </label>
+        </section>
+
+        <section class="settings-section" aria-labelledby="settings-env-heading">
+          <h3 class="settings-section-label" id="settings-env-heading">Environment</h3>
+
+          <div class="settings-group">
+            <span class="settings-row-label">Lighting</span>
+            <div class="segmented-group settings-seg-group" role="group" aria-label="Lighting ambience">
+              <button type="button" class="control-btn seg-btn" data-settings-lighting="deep" aria-pressed="true">Deep</button>
+              <button type="button" class="control-btn seg-btn" data-settings-lighting="twilight" aria-pressed="false">Twilight</button>
+              <button type="button" class="control-btn seg-btn" data-settings-lighting="biolume" aria-pressed="false">Biolume</button>
+            </div>
+          </div>
+
+          <label class="settings-slider-row" for="settings-intensity">
+            <span class="settings-row-label">Intensity</span>
+            <input
+              type="range"
+              id="settings-intensity"
+              class="intensity-slider settings-range"
+              min="0.35"
+              max="1.65"
+              step="0.05"
+              value="1"
+              aria-label="Settings lighting intensity"
+            />
+            <span class="settings-value tabular" id="settings-intensity-value">100%</span>
+          </label>
+
+          <div class="settings-group">
+            <span class="settings-row-label">Drift</span>
+            <div class="segmented-group settings-seg-group" role="group" aria-label="Water current drift">
+              <button type="button" class="control-btn seg-btn" data-settings-drift="calm" aria-pressed="false">Calm</button>
+              <button type="button" class="control-btn seg-btn" data-settings-drift="gentle" aria-pressed="true">Gentle</button>
+              <button type="button" class="control-btn seg-btn" data-settings-drift="surge" aria-pressed="false">Surge</button>
+            </div>
+          </div>
+
+          <div class="settings-inline-toggle">
+            <span class="settings-row-label">Light Rays</span>
+            <button type="button" class="control-btn settings-mini-toggle" id="settings-rays" aria-pressed="true">On</button>
+          </div>
+        </section>
+
+        <div class="settings-footer">
+          <span class="settings-hint">Preferences save locally</span>
+          <button type="button" class="settings-reset-btn" id="settings-reset">Reset defaults</button>
+        </div>
+      </aside>
+
+      <!-- Stage 6: Minimal Photography Mode overlay & controls -->
+      <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
+
+      <div
+        class="photo-status"
+        id="photo-status"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
+
+      <div
+        class="photo-bar"
+        id="photo-bar"
+        role="toolbar"
+        aria-label="Photography Mode controls"
+        hidden
+      >
+        <button
+          type="button"
+          class="control-btn photo-capture-btn"
+          id="btn-photo-capture"
+          aria-label="Capture clean PNG image"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+          <span>Capture</span>
+        </button>
+
+        <button
+          type="button"
+          class="control-btn photo-exit-btn"
+          id="btn-photo-exit"
+          aria-label="Exit Photography Mode"
+        >
+          Exit
+        </button>
+      </div>
+
+      <!-- Unobtrusive restore button shown only when HUD is hidden -->
+      <button
+        type="button"
+        class="hud-restore-btn"
+        id="btn-hud-restore"
+        aria-label="Show interface"
+        title="Show interface (H)"
+        hidden
+      >
+        Show controls
+      </button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
